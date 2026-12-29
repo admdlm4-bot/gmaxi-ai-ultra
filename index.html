@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b14">
+<title>GMAXI AI ULTRA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090b14;color:white;font-family:Arial}
+header{padding:18px 20px;border-bottom:1px solid #30344b;display:flex;justify-content:space-between}
+.logo{font-size:24px;color:#b99aff;font-weight:bold}
+.status{color:#70e5a6;font-size:12px}
+main{max-width:850px;margin:auto;padding:30px 15px 140px}
+.hero{text-align:center;padding:35px 0}
+.orb{width:85px;height:85px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,white,#a78bfa 20%,#5730ae 65%);box-shadow:0 0 50px #8658ec66}
+h1{font-size:30px}
+.sub{color:#a0a6bb;line-height:1.8}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:25px 0}
+.tool{background:#171c2c;border:1px solid #30364c;border-radius:15px;padding:17px}
+.tool b{display:block;margin-bottom:8px}
+.tool small{color:#a0a6bb}
+#chat{display:flex;flex-direction:column;gap:13px}
+.msg{padding:14px 17px;border-radius:15px;max-width:90%;white-space:pre-wrap;line-height:1.8}
+.user{align-self:flex-start;background:#49317d}
+.bot{align-self:flex-end;background:#1b2233}
+.composer{position:fixed;bottom:0;left:0;right:0;padding:12px;background:#090b14;border-top:1px solid #30344b}
+.inputbox{max-width:800px;margin:auto;display:flex;gap:8px;background:#171c2c;padding:8px;border-radius:15px}
+input{flex:1;min-width:0;background:none;border:0;outline:none;color:white;padding:12px;font-size:15px}
+button{border:0;border-radius:12px;background:#8658ec;color:white;padding:12px 17px;font-weight:bold}
+button:disabled{opacity:.5}
+.note{text-align:center;color:#8189a0;font-size:11px;margin-top:9px}
+@media(min-width:600px){.tools{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">✦ GMAXI AI</div>
+<div class="status">● ONLINE</div>
+</header>
+
+<main>
+<section class="hero" id="hero">
+<div class="orb"></div>
+<h1>مرحباً بك في GMAXI</h1>
+<div class="sub">عقلك الذكي الجديد.<br>اسأل، اكتشف، ابتكر.</div>
+</section>
+
+<section class="tools">
+<div class="tool"><b>🧠 الذكاء</b><small>المحادثة والتحليل</small></div>
+<div class="tool"><b>🎨 الصور</b><small>قريباً</small></div>
+<div class="tool"><b>🎬 الفيديو</b><small>قريباً</small></div>
+<div class="tool"><b>🎵 الموسيقى</b><small>قريباً</small></div>
+</section>
+
+<section id="chat"></section>
+</main>
+
+<div class="composer">
+<div class="inputbox">
+<input id="prompt" placeholder="اسأل GMAXI أي شيء..." autocomplete="off">
+<button id="send">إرسال ↑</button>
+</div>
+<div class="note">GMAXI AI ULTRA</div>
+</div>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("prompt");
+const send=document.getElementById("send");
+let history=[];
+
+function addMessage(text,cls){
+ const el=document.createElement("div");
+ el.className="msg "+cls;
+ el.textContent=text;
+ chat.appendChild(el);
+ window.scrollTo(0,document.body.scrollHeight);
+ return el;
+}
+
+async function sendMessage(){
+ const question=input.value.trim();
+ if(!question||send.disabled)return;
+
+ document.getElementById("hero").style.display="none";
+ addMessage(question,"user");
+ input.value="";
+ send.disabled=true;
+ send.textContent="...";
+
+ const answer=addMessage("يفكر GMAXI الآن...","bot");
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:question,history})
+  });
+
+  const data=await response.json();
+
+  if(!response.ok)throw new Error(data.error||"تعذر الاتصال");
+
+  answer.textContent=data.reply;
+  history.push({role:"user",content:question});
+  history.push({role:"assistant",content:data.reply});
+  history=history.slice(-12);
+
+ }catch(error){
+  answer.textContent="حدث خطأ: "+error.message;
+ }
+
+ send.disabled=false;
+ send.textContent="إرسال ↑";
+ input.focus();
+}
+
+send.addEventListener("click",sendMessage);
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
